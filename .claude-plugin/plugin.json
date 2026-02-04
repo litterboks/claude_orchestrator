@@ -1,0 +1,10 @@
+{
+  "name": "orchestrator",
+  "version": "0.2.0",
+  "description": "Multi-agent orchestration system where specialized Claude agents (Planner, Dev, Reviewer) work together through file-based communication for complex software development tasks. Supports per-agent model configuration.",
+  "author": {
+    "name": "User",
+    "email": "user@example.com"
+  },
+  "keywords": ["multi-agent", "orchestration", "workflow", "collaboration", "automation", "model-selection"]
+}
