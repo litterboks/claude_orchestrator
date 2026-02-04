@@ -44,28 +44,47 @@ User Task
 
 ## Installation
 
-1. Copy this plugin directory to your Claude plugins location, or
-2. Use Claude Code's plugin management to install
+```bash
+# Clone the repository
+git clone https://github.com/litterboks/claude_orchestrator.git ~/orchestrator
+chmod +x ~/orchestrator/scripts/*.sh
+
+# Start Claude with the plugin
+claude --plugin-dir ~/orchestrator
+```
+
+See [INSTALL.md](INSTALL.md) for detailed installation instructions and troubleshooting.
 
 ## Quick Start
 
-### 1. Configure Agents (First Time)
+### 1. Start Claude with the Plugin
 
 ```bash
+claude --plugin-dir ~/orchestrator
+```
+
+**Tip:** Create an alias to avoid typing this every time:
+```bash
+alias claude-orch='claude --plugin-dir ~/orchestrator'
+```
+
+### 2. Configure Agents (First Time)
+
+```
 /orchestrator:configure
 ```
 
 This launches an interactive wizard to set up your agents. Default configurations are provided.
 
-### 2. Start Orchestration
+### 3. Start Orchestration
 
-```bash
+```
 /orchestrator:orchestrate "Build a REST API for todos with CRUD operations, input validation, and tests"
 ```
 
-### 3. Check Status
+### 4. Check Status
 
-```bash
+```
 /orchestrator:status
 ```
 

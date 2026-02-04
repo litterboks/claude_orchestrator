@@ -8,149 +8,131 @@ This guide shows how to install the Orchestrator plugin for Claude Code.
 - Git (for cloning from repository)
 - Bash shell (comes with Git Bash on Windows, native on macOS/Linux)
 
-## Method 1: Install from GitHub (Recommended)
+## Installation
 
 ### Step 1: Clone the repository
 
-```bash
-# Clone to a temporary location
-git clone https://github.com/YOUR-USERNAME/claude-orchestrator.git /tmp/orchestrator
+Choose a location for the plugin (your home directory is recommended):
 
-# Or if using SSH
-git clone git@github.com:YOUR-USERNAME/claude-orchestrator.git /tmp/orchestrator
+```bash
+cd ~
+git clone https://github.com/litterboks/claude_orchestrator.git orchestrator
 ```
 
-### Step 2: Copy to Claude plugins directory
+### Step 2: Make scripts executable
 
-**On macOS/Linux:**
 ```bash
-mkdir -p ~/.claude/plugins
-cp -r /tmp/orchestrator ~/.claude/plugins/
+chmod +x ~/orchestrator/scripts/*.sh
 ```
 
-**On Windows (Git Bash or WSL):**
+### Step 3: Use with Claude Code
+
+Start Claude with the plugin directory flag:
+
 ```bash
-mkdir -p ~/.claude/plugins
-cp -r /tmp/orchestrator ~/.claude/plugins/
+claude --plugin-dir ~/orchestrator
 ```
 
-**On Windows (PowerShell):**
+The `/orchestrator:` commands will now be available in your Claude session.
+
+---
+
+## Usage
+
+Once Claude starts with the plugin loaded:
+
+### First Time Setup
+
+Configure the agents:
+```
+/orchestrator:configure
+```
+
+Follow the wizard and accept defaults for quick setup.
+
+### Run an Orchestration
+
+```
+/orchestrator:orchestrate "Build a REST API for todos with CRUD operations"
+```
+
+### Check Status
+
+```
+/orchestrator:status
+```
+
+---
+
+## Create an Alias (Optional but Recommended)
+
+To avoid typing `--plugin-dir` every time, create an alias:
+
+**On macOS/Linux (add to ~/.bashrc or ~/.zshrc):**
+```bash
+alias claude-orch='claude --plugin-dir ~/orchestrator'
+```
+
+**On Windows (PowerShell profile):**
 ```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.claude\plugins"
-Copy-Item -Recurse "C:\tmp\orchestrator" "$env:USERPROFILE\.claude\plugins\"
+function claude-orch { claude --plugin-dir "$HOME\orchestrator" $args }
 ```
 
-### Step 3: Verify installation
+Then reload your shell and use:
+```bash
+claude-orch
+```
+
+---
+
+## Updating
+
+To update to the latest version:
 
 ```bash
-claude /help
-# You should see orchestrator commands listed
+cd ~/orchestrator
+git pull origin main
 ```
 
-### Step 4: Configure agents
-
-```bash
-claude /orchestrator:configure
-```
-
-Follow the interactive wizard. Accept defaults for quick setup.
-
-## Method 2: Direct Download (No Git Required)
-
-### Step 1: Download the plugin
-
-1. Go to the [releases page](https://github.com/YOUR-USERNAME/claude-orchestrator/releases)
-2. Download the latest `orchestrator-vX.X.X.zip`
-3. Extract the ZIP file
-
-### Step 2: Copy to Claude plugins directory
-
-Follow the same directory copy steps as Method 1, Step 2.
-
-## Method 3: Manual Installation from Zip
-
-If you received the plugin as a zip file:
-
-1. **Extract** the `orchestrator.zip` file
-2. **Copy** the extracted `orchestrator/` folder to:
-   - **macOS/Linux**: `~/.claude/plugins/orchestrator/`
-   - **Windows**: `%USERPROFILE%\.claude\plugins\orchestrator\`
-3. **Configure** by running: `claude /orchestrator:configure`
+---
 
 ## Verification
 
-Check that the plugin is installed:
+After starting Claude with `--plugin-dir`, verify the plugin loaded:
 
-```bash
-# List available plugins
-ls ~/.claude/plugins/
+1. Type `/orchestrator:` and press Tab - you should see command completions
+2. Or run `/help` to see all available commands
 
-# You should see "orchestrator" directory
-```
-
-Try the status command:
-
-```bash
-claude /orchestrator:status
-# Should show "No orchestration running" (this is correct)
-```
-
-## Quick Start
-
-Once installed, try your first orchestration:
-
-```bash
-claude /orchestrator:orchestrate "Create a simple JavaScript function that greets a user by name"
-```
-
-Watch as the Planner, Developer, and Reviewer agents collaborate!
-
-## Configuration
-
-The plugin stores configuration in `.claude/orchestrator.local.md` in your working directory.
-
-**Default models:**
-- Planner: Claude Opus 4.5 (best for planning)
-- Developer: Claude Sonnet 4.5 (best for implementation)
-- Reviewer: Claude Sonnet 4.5 (best for review)
-
-To customize agents:
-
-```bash
-claude /orchestrator:configure
-```
-
-Or manually edit `.claude/orchestrator.local.md`.
+---
 
 ## Troubleshooting
 
-### Plugin not found
+### Commands not showing up
 
-**Problem:** `/orchestrator:orchestrate` command not recognized
+**Problem:** `/orchestrator:` commands don't appear
 
 **Solutions:**
-1. Verify plugin is in correct directory: `ls ~/.claude/plugins/orchestrator/`
-2. Check `.claude-plugin/plugin.json` exists
-3. Restart Claude Code
-4. Check Claude Code version (requires v2.0+)
+1. Verify you started Claude with `--plugin-dir ~/orchestrator`
+2. Check the path is correct: `ls ~/orchestrator/.claude-plugin/plugin.json`
+3. Ensure scripts are executable: `ls -la ~/orchestrator/scripts/*.sh`
 
 ### Configuration file not found
 
 **Problem:** "Error: Configuration file not found"
 
 **Solution:**
-```bash
-claude /orchestrator:configure
-# Accept defaults to create config
 ```
+/orchestrator:configure
+```
+Accept defaults to create the config file.
 
-### Scripts not executable (macOS/Linux)
+### Permission denied
 
-**Problem:** Permission denied when running scripts
+**Problem:** Permission denied when running scripts (macOS/Linux)
 
 **Solution:**
 ```bash
-chmod +x ~/.claude/plugins/orchestrator/scripts/*.sh
+chmod +x ~/orchestrator/scripts/*.sh
 ```
 
 ### Windows: Bash not found
@@ -161,37 +143,34 @@ chmod +x ~/.claude/plugins/orchestrator/scripts/*.sh
 1. Install [Git for Windows](https://git-scm.com/download/win) (includes Git Bash)
 2. Or use [WSL (Windows Subsystem for Linux)](https://learn.microsoft.com/en-us/windows/wsl/install)
 
-## Updates
-
-To update the plugin:
-
-**From Git:**
-```bash
-cd ~/.claude/plugins/orchestrator
-git pull origin main
-```
-
-**Manual:**
-1. Download latest release
-2. Backup your `.claude/orchestrator.local.md` config
-3. Replace plugin directory
-4. Restore your config file
+---
 
 ## Uninstallation
 
 To remove the plugin:
 
 ```bash
-rm -rf ~/.claude/plugins/orchestrator
+rm -rf ~/orchestrator
 ```
 
 Your project-specific configs (`.claude/orchestrator.local.md` in working directories) will remain untouched.
 
-## Support
+---
 
-- **Documentation**: See [README.md](README.md)
-- **Issues**: Report bugs on [GitHub Issues](https://github.com/YOUR-USERNAME/claude-orchestrator/issues)
-- **Examples**: Check [skills/orchestrator-usage/examples/](skills/orchestrator-usage/examples/)
+## Alternative: Project-Specific Installation
+
+If you want the plugin available in specific projects only:
+
+```bash
+# In your project directory
+git clone https://github.com/litterboks/claude_orchestrator.git .orchestrator
+chmod +x .orchestrator/scripts/*.sh
+
+# Start Claude with the plugin
+claude --plugin-dir .orchestrator
+```
+
+---
 
 ## Next Steps
 
@@ -199,3 +178,11 @@ Your project-specific configs (`.claude/orchestrator.local.md` in working direct
 2. Check out [example prompts](skills/orchestrator-usage/examples/)
 3. Review the [CHANGELOG.md](CHANGELOG.md) for recent updates
 4. Customize your agents in `.claude/orchestrator.local.md`
+
+---
+
+## Support
+
+- **Documentation**: See [README.md](README.md)
+- **Issues**: Report bugs on [GitHub Issues](https://github.com/litterboks/claude_orchestrator/issues)
+- **Examples**: Check [skills/orchestrator-usage/examples/](skills/orchestrator-usage/examples/)
