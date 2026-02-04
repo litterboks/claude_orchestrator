@@ -20,3 +20,12 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Test files (local testing only)
+greeting.js
+greeting.test.js
+test-plugin.sh
+test-workflow/
+tests/
+package.json
+nul
