@@ -7,7 +7,9 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_FILE=".claude/orchestrator.local.md"
+AGENTS_DIR=".claude/orchestrator/agents"
 
 # Check if configuration exists
 check_config() {
@@ -50,6 +52,36 @@ confirm() {
   [[ "$result" =~ ^[Yy] ]]
 }
 
+# Copy agent template files to project folder
+copy_agent_templates() {
+  local source_dir="${SCRIPT_DIR}/../agents"
+  local dest_dir=".claude/orchestrator/agents"
+
+  echo ""
+  echo "=== Copying Agent Templates ==="
+  echo ""
+
+  mkdir -p "$dest_dir"
+
+  for agent_file in "$source_dir"/*.md; do
+    if [[ -f "$agent_file" ]]; then
+      local filename=$(basename "$agent_file")
+      local dest_file="$dest_dir/$filename"
+
+      if [[ -f "$dest_file" ]]; then
+        echo "  ⚠ $filename already exists (skipping)"
+      else
+        cp "$agent_file" "$dest_file"
+        echo "  ✓ Copied $filename"
+      fi
+    fi
+  done
+
+  echo ""
+  echo "Agent templates copied to: $dest_dir"
+  echo "You can customize these files to modify agent behavior for this project."
+}
+
 # Interactive configuration wizard
 interactive_configure() {
   echo "========================================"
@@ -59,6 +91,9 @@ interactive_configure() {
   echo "This wizard will help you configure your multi-agent orchestrator."
   echo "Default values are provided for quick setup."
   echo ""
+
+  # Copy agent templates to project folder
+  copy_agent_templates
 
   # Check if config already exists
   if [[ -f "$CONFIG_FILE" ]]; then
@@ -325,24 +360,30 @@ maxIterations: ${MAX_ITERATIONS}
 
 This file configures your multi-agent orchestrator.
 
+## Agent Files
+
+Agent behavior is defined in \`.claude/orchestrator/agents/\`:
+- \`planner.md\` - Planning agent instructions
+- \`dev.md\` - Developer agent instructions
+- \`reviewer.md\` - Reviewer agent instructions
+
+Edit these files to customize agent behavior for your project.
+
 ## Customization
 
 Edit this file to:
-- Modify agent system prompts
 - Add new agents
 - Change workflow order
 - Adjust max iterations
-- Configure parallel execution
+- Configure models and signals
 
-## Agent System Prompts
+## Agent Configuration
 
-Each agent's systemPrompt defines its behavior. Be specific about:
-- What the agent should do
-- What it should NOT do
-- Input files it reads
-- Output files it writes
-- Output format expected
-- Completion signal to output
+Each agent in this config file specifies:
+- \`role\` - Display name
+- \`model\` - Claude model to use
+- \`completionSignal\` - Signal output when done
+- \`systemPrompt\` - Fallback prompt (used if no agent file exists)
 
 ## Workflow
 
@@ -367,10 +408,19 @@ EOF
 
   echo "✓ Configuration saved to: $CONFIG_FILE"
   echo ""
-  echo "You can now start orchestration with:"
+  echo "=== Setup Complete ==="
+  echo ""
+  echo "Files created:"
+  echo "  ✓ Configuration: $CONFIG_FILE"
+  echo "  ✓ Agent templates: $AGENTS_DIR/"
+  echo ""
+  echo "To customize agent behavior for this project:"
+  echo "  Edit files in $AGENTS_DIR/"
+  echo ""
+  echo "To start orchestration:"
   echo "  /orchestrator:orchestrate \"Your task description\""
   echo ""
-  echo "To manually edit configuration:"
+  echo "To modify settings (max iterations, models, etc.):"
   echo "  Edit $CONFIG_FILE"
 }
 

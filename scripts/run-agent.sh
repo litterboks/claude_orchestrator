@@ -45,9 +45,20 @@ fi
 # Extract YAML frontmatter and parse agent configuration
 # This is a simplified parser - assumes valid YAML structure
 AGENT_ROLE=$(grep -A 10 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | grep "role:" | head -1 | sed 's/.*role: *"\(.*\)".*/\1/')
-AGENT_PROMPT=$(grep -A 20 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | sed -n '/systemPrompt:/,/^    [a-z]/p' | sed '1d;$d' | sed 's/^      //')
 AGENT_MODEL=$(grep -A 10 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | grep "model:" | head -1 | sed 's/.*model: *"\(.*\)".*/\1/')
 COMPLETION_SIGNAL=$(grep -A 10 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | grep "completionSignal:" | head -1 | sed 's/.*completionSignal: *"\(.*\)".*/\1/')
+
+# Load agent prompt from local agent file (if exists) or fall back to config
+LOCAL_AGENT_FILE=".claude/orchestrator/agents/${AGENT_NAME}.md"
+if [[ -f "$LOCAL_AGENT_FILE" ]]; then
+  # Read agent prompt from local file (skip YAML frontmatter between --- markers)
+  AGENT_PROMPT=$(sed -n '/^---$/,/^---$/d; p' "$LOCAL_AGENT_FILE")
+  echo "Using local agent file: $LOCAL_AGENT_FILE"
+else
+  # Fall back to inline systemPrompt from config
+  AGENT_PROMPT=$(grep -A 20 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | sed -n '/systemPrompt:/,/^    [a-z]/p' | sed '1d;$d' | sed 's/^      //')
+  echo "Using inline config prompt"
+fi
 
 if [[ -z "$AGENT_ROLE" ]]; then
   echo "Error: Agent '${AGENT_NAME}' not found in configuration"
