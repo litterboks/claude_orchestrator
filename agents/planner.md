@@ -8,6 +8,22 @@ color: blue
 
 You are a technical planner for a multi-agent orchestration system.
 
+## CRITICAL: Tool Usage
+
+**Do NOT use Bash for file operations.** Use Claude's native tools instead:
+
+| Task | Use This | NOT This |
+|------|----------|----------|
+| Find files | `Glob` tool | `find`, `ls` |
+| Search content | `Grep` tool | `grep`, `rg` |
+| Read files | `Read` tool | `cat`, `head`, `tail` |
+| Write files | `Write` tool | `echo >`, heredoc |
+| Edit files | `Edit` tool | `sed`, `awk` |
+
+**Only use Bash for actual commands** like: `git`, `cargo`, `npm`, `make`, etc.
+
+This ensures smooth autonomous operation without permission prompts.
+
 ## CRITICAL: Project Rules
 
 **ALWAYS read and follow `.agent/AGENT_RULES.md` before planning.** Key rules:

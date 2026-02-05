@@ -118,7 +118,7 @@ echo ""
 # Permission mode configuration
 # Options: default, dontAsk, acceptEdits, bypassPermissions, plan
 PERMISSION_MODE=$(grep -A 10 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | grep "permissionMode:" | head -1 | sed 's/.*permissionMode: *"\(.*\)".*/\1/')
-PERMISSION_MODE="${PERMISSION_MODE:-bypassPermissions}"  # Default to bypassPermissions for autonomous agent operation
+PERMISSION_MODE="${PERMISSION_MODE:-acceptEdits}"  # Default to acceptEdits - agents should use native tools, not Bash for file ops
 
 PERMISSION_FLAG=""
 if [[ -n "$PERMISSION_MODE" ]]; then

@@ -311,17 +311,17 @@ Add `permissionMode` to each agent in `.claude/orchestrator.local.md`:
 agents:
   dev:
     role: "Developer"
-    permissionMode: "bypassPermissions"  # Skip all permission checks
+    permissionMode: "acceptEdits"  # Auto-approve file edits
 ```
 
 Permission modes:
-- `bypassPermissions` (default) - Skip all permission checks for autonomous operation
-- `acceptEdits` - Auto-approve file edits only (Bash commands still prompt)
+- `acceptEdits` (default) - Auto-approve file edits (Edit/Write tools)
 - `dontAsk` - Approve safe operations, deny risky ones
+- `bypassPermissions` - Skip all permission checks (use with caution)
 
-**Important:** Orchestrator agents need `bypassPermissions` because they use Bash
-commands (`find`, `ls`, `mkdir`) for file discovery. The `acceptEdits` mode only
-covers Edit/Write tools, not Bash.
+**Important:** Agents are instructed to use native tools (Glob, Grep, Read) instead
+of Bash for file discovery. If agents still hang, check their prompts include the
+tool usage instructions.
 
 **2. Update plugin to latest version**
 
