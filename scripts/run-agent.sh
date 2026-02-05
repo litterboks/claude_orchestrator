@@ -10,7 +10,17 @@ set -euo pipefail
 # Script directory and artifacts location
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(dirname "$SCRIPT_DIR")}"
-ARTIFACTS_DIR="${ARTIFACTS_DIR:-.claude/orchestrator/artifacts}"
+CURRENT_PLAN_FILE=".claude/orchestrator/current-plan"
+
+# Determine artifacts directory - use current plan if available
+if [[ -z "${ARTIFACTS_DIR:-}" ]]; then
+  CURRENT_PLAN=$(cat "$CURRENT_PLAN_FILE" 2>/dev/null || echo "")
+  if [[ -n "$CURRENT_PLAN" ]]; then
+    ARTIFACTS_DIR=".claude/orchestrator/artifacts/$CURRENT_PLAN"
+  else
+    ARTIFACTS_DIR=".claude/orchestrator/artifacts"
+  fi
+fi
 
 # Agent name and prompt
 AGENT_NAME="${1:-}"

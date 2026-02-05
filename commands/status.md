@@ -8,12 +8,25 @@ allowed-tools: ["Bash", "Read"]
 
 Check the current status of orchestrator operations.
 
+## Current Plan
+
+First, check the current active plan:
+
+```!
+cat .claude/orchestrator/current-plan 2>/dev/null || echo "No active plan"
+```
+
 ## Read Status Artifact
 
 The orchestrator maintains a status file that gets updated by agents:
 
 ```!
-cat .claude/orchestrator/artifacts/status.json 2>/dev/null || echo '{"status":"No active orchestration"}'
+PLAN_ID=$(cat .claude/orchestrator/current-plan 2>/dev/null || echo "")
+if [[ -n "$PLAN_ID" ]]; then
+  cat ".claude/orchestrator/artifacts/${PLAN_ID}/status.json" 2>/dev/null || echo '{"status":"No status file for current plan"}'
+else
+  echo '{"status":"No active orchestration"}'
+fi
 ```
 
 ## Parse and Display Status
@@ -70,6 +83,7 @@ Present the information clearly:
 Orchestration Status
 ━━━━━━━━━━━━━━━━━━━━
 
+Plan ID: auth-feature-20260205-143025
 Status: Running
 Iteration: 3 / 10
 Current Agent: Developer
@@ -82,7 +96,7 @@ Recent Events:
 • [22:30] Reviewer: Review rejected - missing input validation
 • [22:25] Developer: Completed initial implementation
 
-Artifacts: .claude/orchestrator/artifacts/
+Artifacts: .claude/orchestrator/artifacts/[plan-id]/
 ```
 
 ## If No Active Orchestration
@@ -99,14 +113,28 @@ To configure agents:
   /orchestrator:configure
 ```
 
+## List All Plans
+
+Show all orchestration plans:
+
+```!
+echo "Available plans:"
+ls -1 .claude/orchestrator/artifacts/ 2>/dev/null | while read plan; do
+  echo "  - $plan"
+done
+```
+
 ## Additional Checks
 
 You can also check:
 
 ```!
-# List artifacts created
-ls -lh .claude/orchestrator/artifacts/ 2>/dev/null
-
-# Show last modification times to gauge activity
-find .claude/orchestrator/artifacts -type f -exec ls -lht {} + 2>/dev/null | head -5
+# List artifacts for current plan
+PLAN_ID=$(cat .claude/orchestrator/current-plan 2>/dev/null || echo "")
+if [[ -n "$PLAN_ID" ]]; then
+  echo "Artifacts for plan $PLAN_ID:"
+  ls -lh ".claude/orchestrator/artifacts/${PLAN_ID}/" 2>/dev/null
+else
+  echo "No active plan"
+fi
 ```

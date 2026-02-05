@@ -1,12 +1,20 @@
 ---
 description: "Start multi-agent orchestration with a task"
-argument-hint: "TASK_DESCRIPTION"
+argument-hint: "[--name PLAN_NAME] TASK_DESCRIPTION"
 allowed-tools: ["Task", "Read", "Write", "Bash"]
 ---
 
 # Orchestrate Command
 
 Start multi-agent orchestration where specialized agents (Planner, Developer, Reviewer) collaborate on a task through iterative refinement.
+
+## Options
+
+- `--name PLAN_NAME` - Optional name prefix for this plan (e.g., `--name auth-feature`)
+
+Plans are stored in separate subfolders with unique IDs:
+- Default: `20260205-143025` (timestamp only)
+- With name: `auth-feature-20260205-143025` (name + timestamp)
 
 ## Overview
 
@@ -19,10 +27,16 @@ The orchestration process:
 
 ## Setup
 
-First, ensure artifacts directory exists:
+First, generate a unique plan ID and create the artifacts directory:
 
 ```!
-mkdir -p .claude/orchestrator/artifacts/implementation
+# Generate plan ID (with optional name prefix from --name argument)
+TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
+# If --name was provided, prepend it: PLAN_ID="${NAME}-${TIMESTAMP}" else PLAN_ID="$TIMESTAMP"
+PLAN_ID="$TIMESTAMP"
+echo "$PLAN_ID" > .claude/orchestrator/current-plan
+mkdir -p ".claude/orchestrator/artifacts/${PLAN_ID}/implementation"
+echo "Plan ID: $PLAN_ID"
 ```
 
 Then read the configuration to get max iterations:
@@ -32,6 +46,8 @@ grep "maxIterations:" .claude/orchestrator.local.md || echo "maxIterations: 10"
 ```
 
 (Use the value shown, or default to 10 if not found)
+
+All artifact paths below use `.claude/orchestrator/artifacts/[plan-id]/` as the base directory.
 
 ## Orchestration Loop
 
@@ -44,11 +60,12 @@ Use the Task tool to invoke the **planner** agent:
 **Agent**: `planner` (from `${CLAUDE_PLUGIN_ROOT}/agents/planner.md`)
 **Prompt**: Pass the user's task from `$ARGUMENTS`
 
-The planner will create `.claude/orchestrator/artifacts/plan.json`.
+The planner will create `.claude/orchestrator/artifacts/[plan-id]/plan.json`.
 
 After planner completes, verify the plan was created:
 ```!
-test -f .claude/orchestrator/artifacts/plan.json && echo "✓ Plan created" || echo "✗ Plan missing"
+PLAN_ID=$(cat .claude/orchestrator/current-plan)
+test -f ".claude/orchestrator/artifacts/${PLAN_ID}/plan.json" && echo "✓ Plan created" || echo "✗ Plan missing"
 ```
 
 ### Iterations 1-N: Development & Review Loop
@@ -61,28 +78,28 @@ Use the Task tool to invoke the **dev** agent:
 
 **Agent**: `dev` (from `${CLAUDE_PLUGIN_ROOT}/agents/dev.md`)
 **Prompt**:
-- If iteration 1: "Implement the solution according to the plan at .claude/orchestrator/artifacts/plan.json"
-- If iteration > 1: "Fix the issues identified in .claude/orchestrator/artifacts/review.json and re-implement"
+- If iteration 1: "Implement the solution according to the plan at .claude/orchestrator/artifacts/[plan-id]/plan.json"
+- If iteration > 1: "Fix the issues identified in .claude/orchestrator/artifacts/[plan-id]/review.json and re-implement"
 
 The dev agent will:
-- Read `.claude/orchestrator/artifacts/plan.json`
-- Read `.claude/orchestrator/artifacts/review.json` (if exists)
-- Create `.claude/orchestrator/artifacts/implementation/dev_output.txt`
+- Read `.claude/orchestrator/artifacts/[plan-id]/plan.json`
+- Read `.claude/orchestrator/artifacts/[plan-id]/review.json` (if exists)
+- Create `.claude/orchestrator/artifacts/[plan-id]/implementation/dev_output.txt`
 
 #### Step 2: Review
 
 Use the Task tool to invoke the **reviewer** agent:
 
 **Agent**: `reviewer` (from `${CLAUDE_PLUGIN_ROOT}/agents/reviewer.md`)
-**Prompt**: "Review the implementation at .claude/orchestrator/artifacts/implementation/dev_output.txt against the plan at .claude/orchestrator/artifacts/plan.json"
+**Prompt**: "Review the implementation at .claude/orchestrator/artifacts/[plan-id]/implementation/dev_output.txt against the plan at .claude/orchestrator/artifacts/[plan-id]/plan.json"
 
-The reviewer will create `.claude/orchestrator/artifacts/review.json`.
+The reviewer will create `.claude/orchestrator/artifacts/[plan-id]/review.json`.
 
 #### Step 3: Check Approval
 
 Read the review file to check if approved:
 
-Use Read tool on `.claude/orchestrator/artifacts/review.json`
+Use Read tool on `.claude/orchestrator/artifacts/[plan-id]/review.json`
 
 Check if it contains `"approved": true` AND the reviewer agent output contained `<signal>REVIEW_APPROVED</signal>`.
 
@@ -130,14 +147,15 @@ When orchestration completes (approved or max iterations), display:
 Orchestration Complete
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+Plan ID: [plan-id]
 Task: [original task]
 Status: [✓ Approved | ⚠ Max Iterations Reached]
 Iterations: X / [MAX]
 
 Artifacts Created:
-✓ Plan: .claude/orchestrator/artifacts/plan.json
-✓ Implementation: .claude/orchestrator/artifacts/implementation/dev_output.txt
-✓ Review: .claude/orchestrator/artifacts/review.json
+✓ Plan: .claude/orchestrator/artifacts/[plan-id]/plan.json
+✓ Implementation: .claude/orchestrator/artifacts/[plan-id]/implementation/dev_output.txt
+✓ Review: .claude/orchestrator/artifacts/[plan-id]/review.json
 
 [If approved]
 The implementation has been approved and is ready to use.
@@ -145,14 +163,15 @@ The implementation has been approved and is ready to use.
 [If max iterations]
 Review was not approved after X iterations. Check artifacts for details.
 Suggestions:
-- Review .claude/orchestrator/artifacts/review.json for issues
+- Review .claude/orchestrator/artifacts/[plan-id]/review.json for issues
 - Consider breaking the task into smaller parts
 - Adjust acceptance criteria if too strict
 
 Next Steps:
-- Review artifacts in .claude/orchestrator/artifacts/
+- Review artifacts in .claude/orchestrator/artifacts/[plan-id]/
 - Use /orchestrator:status for current state
 - Implement the code from dev_output.txt in your project
+- List all plans: ls .claude/orchestrator/artifacts/
 ```
 
 ## Implementation Notes

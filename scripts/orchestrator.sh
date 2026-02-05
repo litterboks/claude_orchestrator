@@ -11,8 +11,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(dirname "$SCRIPT_DIR")}"
 CONFIG_FILE=".claude/orchestrator.local.md"
-ARTIFACTS_DIR=".claude/orchestrator/artifacts"
+ARTIFACTS_BASE=".claude/orchestrator/artifacts"
+CURRENT_PLAN_FILE=".claude/orchestrator/current-plan"
 MAX_ITERATIONS=10
+PLAN_NAME=""
+PLAN_ID=""
 
 # Colors for output
 GREEN='\033[0;32m'
@@ -39,10 +42,28 @@ init() {
     MAX_ITERATIONS=$(grep "^maxIterations:" "$CONFIG_FILE" | sed 's/maxIterations: *//')
   fi
 
+  # Generate unique plan ID with optional name prefix
+  local timestamp=$(date +"%Y%m%d-%H%M%S")
+  if [[ -n "$PLAN_NAME" ]]; then
+    # Sanitize name: lowercase, replace spaces/special chars with dashes
+    local safe_name=$(echo "$PLAN_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g' | sed 's/^-//' | sed 's/-$//')
+    PLAN_ID="${safe_name}-${timestamp}"
+  else
+    PLAN_ID="$timestamp"
+  fi
+
+  # Set artifacts directory with plan ID
+  ARTIFACTS_DIR="${ARTIFACTS_BASE}/${PLAN_ID}"
+
   # Create artifacts directory
   mkdir -p "$ARTIFACTS_DIR/implementation"
 
+  # Save current plan ID for other scripts to reference
+  mkdir -p "$(dirname "$CURRENT_PLAN_FILE")"
+  echo "$PLAN_ID" > "$CURRENT_PLAN_FILE"
+
   echo -e "${GREEN}✓${NC} Configuration loaded: $CONFIG_FILE"
+  echo -e "${GREEN}✓${NC} Plan ID: $PLAN_ID"
   echo -e "${GREEN}✓${NC} Artifacts directory: $ARTIFACTS_DIR"
   echo -e "${GREEN}✓${NC} Max iterations: $MAX_ITERATIONS"
 }
@@ -363,6 +384,7 @@ EOF
   echo "=================================="
   echo "Orchestration Summary"
   echo "=================================="
+  echo "Plan ID: $PLAN_ID"
   echo "Task: $task"
   echo "Iterations: $current_iteration / $MAX_ITERATIONS"
   echo "Status: $(if [[ "$review_approved" == "true" ]]; then echo "Approved ✓"; else echo "Max iterations reached"; fi)"
@@ -378,14 +400,32 @@ EOF
     echo "  ✓ Review: $ARTIFACTS_DIR/review.json"
   fi
   echo ""
+  echo "All plans: ls $ARTIFACTS_BASE/"
+  echo ""
 }
 
 # Main
 main() {
+  # Parse --name flag
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --name)
+        PLAN_NAME="$2"
+        shift 2
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
   local task="${*:-}"
 
   if [[ -z "$task" ]]; then
-    echo "Usage: orchestrator.sh \"task description\""
+    echo "Usage: orchestrator.sh [--name PLAN_NAME] \"task description\""
+    echo ""
+    echo "Options:"
+    echo "  --name NAME   Optional name prefix for the plan (e.g., 'auth-feature')"
     exit 1
   fi
 
