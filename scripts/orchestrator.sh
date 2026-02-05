@@ -202,6 +202,73 @@ run_agent() {
   fi
 }
 
+# Prompt user with multiple choice question
+prompt_user_question() {
+  local agent_name=$1
+  local question_file="$ARTIFACTS_DIR/.${agent_name}_question.txt"
+
+  if [[ ! -f "$question_file" ]]; then
+    echo "Error: Question file not found"
+    return 1
+  fi
+
+  echo ""
+  echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+  echo -e "${YELLOW}Agent needs your input${NC}"
+  echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+  echo ""
+
+  # Extract and display prompt
+  local prompt=$(sed -n 's/.*<prompt>\(.*\)<\/prompt>.*/\1/p' "$question_file")
+  if [[ -z "$prompt" ]]; then
+    # Try multiline extraction
+    prompt=$(sed -n '/<prompt>/,/<\/prompt>/p' "$question_file" | sed '1s/<prompt>//;$s/<\/prompt>//' | tr '\n' ' ')
+  fi
+  echo -e "${BLUE}$prompt${NC}"
+  echo ""
+
+  # Extract and display options
+  local options=()
+  local i=1
+  while IFS= read -r line; do
+    if echo "$line" | grep -q '<option'; then
+      local value=$(echo "$line" | sed 's/.*value="\([^"]*\)".*/\1/')
+      local label=$(echo "$line" | sed 's/.*>\(.*\)<\/option>.*/\1/')
+      options+=("$value")
+      echo "  $i) $label"
+      ((i++))
+    fi
+  done < "$question_file"
+
+  echo ""
+  echo "  0) Other (provide custom answer)"
+  echo ""
+
+  # Get user input
+  local choice
+  read -p "Your choice: " choice
+
+  # Process choice
+  local response=""
+  if [[ "$choice" == "0" ]]; then
+    read -p "Enter your custom answer: " response
+  elif [[ "$choice" =~ ^[0-9]+$ ]] && [[ $choice -ge 1 ]] && [[ $choice -le ${#options[@]} ]]; then
+    response="${options[$((choice-1))]}"
+    echo "Selected: $response"
+  else
+    # Treat as custom text input
+    response="$choice"
+  fi
+
+  # Save response
+  echo "$response" > "$ARTIFACTS_DIR/.${agent_name}_user_response.txt"
+  add_status_event "$agent_name" "User responded: $response"
+
+  echo ""
+  echo -e "${GREEN}✓ Response saved${NC}"
+  echo ""
+}
+
 # Extract JSON from text (handles markdown code blocks)
 extract_json() {
   local text=$1
@@ -289,11 +356,38 @@ orchestrate() {
           ;;
       esac
 
-      # Run the agent
-      if ! run_agent "$agent_name" "$agent_prompt" "${context_files[@]}"; then
-        echo -e "${RED}✗ Agent execution failed${NC}"
-        exit 1
-      fi
+      # Run the agent (with loop for handling pause/resume)
+      local max_questions=5
+      local question_count=0
+      while true; do
+        if ! run_agent "$agent_name" "$agent_prompt" "${context_files[@]}"; then
+          echo -e "${RED}✗ Agent execution failed${NC}"
+          exit 1
+        fi
+
+        # Check if agent paused for user input
+        local agent_status=$(cat "$ARTIFACTS_DIR/.${agent_name}_completed" 2>/dev/null || echo "false")
+        if [[ "$agent_status" == "paused" ]]; then
+          ((question_count++))
+          if [[ $question_count -gt $max_questions ]]; then
+            echo -e "${RED}✗ Too many questions from agent (max $max_questions)${NC}"
+            exit 1
+          fi
+
+          # Prompt user and get response
+          prompt_user_question "$agent_name"
+
+          # Update prompt to include user response and re-run
+          agent_prompt="Continue with the user's response. User answered: $(cat "$ARTIFACTS_DIR/.${agent_name}_user_response.txt")"
+          context_files+=(".${agent_name}_user_response.txt")
+
+          echo -e "${BLUE}Resuming agent with user response...${NC}"
+          continue
+        fi
+
+        # Agent completed (not paused), exit loop
+        break
+      done
 
       # Process agent output based on type
       local agent_result="$ARTIFACTS_DIR/.${agent_name}_result.txt"

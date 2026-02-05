@@ -129,8 +129,18 @@ echo ""
 RESULT_FILE="${ARTIFACTS_DIR}/.${AGENT_NAME}_result.txt"
 echo "$OUTPUT" > "$RESULT_FILE"
 
+# Check for pause signal (user input needed) first
+PAUSE_SIGNAL="NEED_USER_INPUT"
+if echo "$OUTPUT" | grep -q "<signal>${PAUSE_SIGNAL}</signal>"; then
+  echo "⏸ Agent paused - needs user input"
+
+  # Extract question block
+  QUESTION=$(echo "$OUTPUT" | sed -n '/<question>/,/<\/question>/p')
+  echo "$QUESTION" > "${ARTIFACTS_DIR}/.${AGENT_NAME}_question.txt"
+  echo "paused" > "${ARTIFACTS_DIR}/.${AGENT_NAME}_completed"
+
 # Check for completion signal
-if echo "$OUTPUT" | grep -q "<signal>${COMPLETION_SIGNAL}</signal>"; then
+elif echo "$OUTPUT" | grep -q "<signal>${COMPLETION_SIGNAL}</signal>"; then
   echo "✓ Completion signal detected: ${COMPLETION_SIGNAL}"
   echo "true" > "${ARTIFACTS_DIR}/.${AGENT_NAME}_completed"
 else

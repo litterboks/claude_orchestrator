@@ -148,3 +148,21 @@ If you reject:
 2. Provide clear, actionable feedback in the issues array
 3. Do NOT output the approval signal
 4. The developer will fix issues in the next iteration
+
+## Asking User Questions
+
+If you find issues that require user decision (e.g., whether to accept a trade-off, prioritize different criteria), you can pause and ask:
+
+```
+<signal>NEED_USER_INPUT</signal>
+<question>
+  <prompt>The implementation prioritizes performance over code readability. Should I approve this trade-off?</prompt>
+  <option value="approve">Yes, performance is more important here</option>
+  <option value="reject">No, readability is important - request refactor</option>
+  <option value="comment">Approve with a suggestion for future improvement</option>
+</question>
+```
+
+The orchestrator will present choices to the user, and you'll receive their response.
+
+**Use sparingly** - make most review decisions yourself based on the plan's acceptance criteria.
