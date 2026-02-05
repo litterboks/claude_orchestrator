@@ -115,15 +115,38 @@ fi
 echo "Calling Claude CLI..."
 echo ""
 
+# Permission mode configuration
+# Options: default, dontAsk, acceptEdits, bypassPermissions, plan
+PERMISSION_MODE=$(grep -A 10 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | grep "permissionMode:" | head -1 | sed 's/.*permissionMode: *"\(.*\)".*/\1/')
+PERMISSION_MODE="${PERMISSION_MODE:-acceptEdits}"  # Default to acceptEdits to allow file changes without prompts
+
+PERMISSION_FLAG=""
+if [[ -n "$PERMISSION_MODE" ]]; then
+  PERMISSION_FLAG="--permission-mode $PERMISSION_MODE"
+  echo "Permission mode: $PERMISSION_MODE"
+fi
+
+# Allowed tools configuration (optional)
+ALLOWED_TOOLS=$(grep -A 10 "^  ${AGENT_NAME}:" "$CONFIG_FILE" | grep "allowedTools:" | head -1 | sed 's/.*allowedTools: *"\(.*\)".*/\1/')
+ALLOWED_TOOLS_FLAG=""
+if [[ -n "$ALLOWED_TOOLS" ]]; then
+  ALLOWED_TOOLS_FLAG="--allowedTools $ALLOWED_TOOLS"
+  echo "Allowed tools: $ALLOWED_TOOLS"
+fi
+
 OUTPUT=""
 if command -v claude &> /dev/null; then
+  # Build full command with permission flags
+  CLAUDE_CMD="claude $MODEL_FLAG $PERMISSION_FLAG $ALLOWED_TOOLS_FLAG -p \"$PROMPT_FILE\""
+  echo "Command: $CLAUDE_CMD"
+
   # Interactive mode - stream output to user
   if [[ -t 1 ]]; then
     # Terminal output - show real-time
-    OUTPUT=$(claude $MODEL_FLAG -p "$PROMPT_FILE" 2>&1 | tee /dev/tty)
+    OUTPUT=$(eval "$CLAUDE_CMD" 2>&1 | tee /dev/tty)
   else
     # Non-terminal - just capture
-    OUTPUT=$(claude $MODEL_FLAG -p "$PROMPT_FILE" 2>&1)
+    OUTPUT=$(eval "$CLAUDE_CMD" 2>&1)
   fi
 else
   echo "Error: Claude CLI not found. Please install Claude Code."

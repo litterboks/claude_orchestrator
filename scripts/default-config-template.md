@@ -2,6 +2,7 @@
 agents:
   planner:
     role: "Planner"
+    permissionMode: "acceptEdits"
     systemPrompt: |
       You are a technical planner. Your job is to:
       1. Analyze the task requirements thoroughly
@@ -35,6 +36,7 @@ agents:
 
   dev:
     role: "Developer"
+    permissionMode: "acceptEdits"
     systemPrompt: |
       You are a software developer. Your job is to:
       1. Read the plan from artifacts/plan.json
@@ -61,6 +63,7 @@ agents:
 
   reviewer:
     role: "Reviewer"
+    permissionMode: "acceptEdits"
     systemPrompt: |
       You are a code reviewer. Your job is to:
       1. Read the plan from artifacts/plan.json
@@ -133,6 +136,23 @@ Define each agent with:
 - **systemPrompt**: Instructions defining agent behavior
 - **model**: Claude model to use (full model ID)
 - **completionSignal**: XML signal the agent outputs when complete
+- **permissionMode** (optional): How the agent handles permission prompts
+- **allowedTools** (optional): Pre-approved tools for the agent
+
+**Permission modes:**
+- `acceptEdits` (default) - Auto-approve file edits without prompts
+- `dontAsk` - Automatically approve safe operations, deny risky ones
+- `bypassPermissions` - Skip all permission checks (use with caution)
+- `default` - Use standard permission prompts (may cause hangs in non-interactive mode)
+
+Example with permission settings:
+```yaml
+agents:
+  dev:
+    role: "Developer"
+    permissionMode: "dontAsk"
+    allowedTools: "Read,Write,Edit,Glob,Grep,Bash(npm:*),Bash(git:*)"
+```
 
 **Available models:**
 - `claude-opus-4-5-20251101` - Most capable, best for complex planning and reasoning

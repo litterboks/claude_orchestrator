@@ -30,22 +30,41 @@ The orchestration process:
 First, generate a unique plan ID and create the artifacts directory:
 
 ```!
-# Generate plan ID (with optional name prefix from --name argument)
 TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
-# If --name was provided, prepend it: PLAN_ID="${NAME}-${TIMESTAMP}" else PLAN_ID="$TIMESTAMP"
 PLAN_ID="$TIMESTAMP"
 echo "$PLAN_ID" > .claude/orchestrator/current-plan
 mkdir -p ".claude/orchestrator/artifacts/${PLAN_ID}/implementation"
 echo "Plan ID: $PLAN_ID"
 ```
 
+If `--name` was provided in the arguments, prepend it to create a more descriptive plan ID like `auth-feature-20260205-143025`.
+
 Then read the configuration to get max iterations:
 
 ```!
-grep "maxIterations:" .claude/orchestrator.local.md || echo "maxIterations: 10"
+grep "maxIterations:" .claude/orchestrator.local.md 2>/dev/null || echo "maxIterations: 10"
 ```
 
 (Use the value shown, or default to 10 if not found)
+
+### Initialize Status File
+
+Create an initial status.json with the task description (use Write tool):
+
+Write to `.claude/orchestrator/artifacts/[PLAN_ID]/status.json`:
+```json
+{
+  "running": true,
+  "approved": false,
+  "iteration": 0,
+  "maxIterations": [MAX_ITERATIONS],
+  "currentAgent": "planner",
+  "phase": "Planning",
+  "task": "[THE ORIGINAL TASK FROM ARGUMENTS]",
+  "startedAt": "[CURRENT TIMESTAMP]",
+  "events": []
+}
+```
 
 All artifact paths below use `.claude/orchestrator/artifacts/[plan-id]/` as the base directory.
 

@@ -285,6 +285,71 @@ Review artifacts, identify the problem, then:
 - Adjust the task prompt
 - Restart orchestration
 
+## Agents Hanging / "Waiting..." Status
+
+### Issue
+Agents show "Waiting..." status and never complete
+
+### Symptoms
+- Agent output shows "Waiting..." with a path (e.g., `Waiting…mkdir -p ...`)
+- Agents appear stuck on file read/write operations
+- Orchestration doesn't progress
+- Multiple agents stalled at the same time
+
+### Causes
+This typically happens when spawned Claude agents are waiting for **permission prompts** that can't be answered because:
+1. The orchestration is running non-interactively
+2. The terminal window isn't focused
+3. The user didn't notice the permission prompt in a different agent window
+
+### Solutions
+
+**1. Set permission mode in configuration**
+
+Add `permissionMode` to each agent in `.claude/orchestrator.local.md`:
+```yaml
+agents:
+  dev:
+    role: "Developer"
+    permissionMode: "acceptEdits"  # Auto-approve file edits
+```
+
+Permission modes:
+- `acceptEdits` (default) - Auto-approve file edits without prompts
+- `dontAsk` - Approve safe operations, deny risky ones
+- `bypassPermissions` - Skip all permission checks (sandboxed environments only)
+
+**2. Update plugin to latest version**
+
+If you're using an older version, update to get the default `acceptEdits` mode:
+```bash
+cd ~/.claude/plugins/orchestrator
+git pull
+```
+
+**3. Kill stuck processes and restart**
+
+```bash
+# Find stuck claude processes
+ps aux | grep claude
+
+# Kill if necessary
+kill <pid>
+
+# Clear stale state
+rm -rf .claude/orchestrator/current-plan
+```
+
+**4. Pre-approve tools for specific agents**
+
+Use `allowedTools` for fine-grained control:
+```yaml
+agents:
+  dev:
+    permissionMode: "acceptEdits"
+    allowedTools: "Read,Write,Edit,Glob,Grep,Bash(npm:*),Bash(git:*)"
+```
+
 ## Agent Questions Go Unanswered
 
 ### Issue
