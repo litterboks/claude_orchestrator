@@ -2,7 +2,7 @@
 agents:
   planner:
     role: "Planner"
-    permissionMode: "acceptEdits"
+    permissionMode: "bypassPermissions"
     systemPrompt: |
       You are a technical planner. Your job is to:
       1. Analyze the task requirements thoroughly
@@ -36,7 +36,7 @@ agents:
 
   dev:
     role: "Developer"
-    permissionMode: "acceptEdits"
+    permissionMode: "bypassPermissions"
     systemPrompt: |
       You are a software developer. Your job is to:
       1. Read the plan from artifacts/plan.json
@@ -63,7 +63,7 @@ agents:
 
   reviewer:
     role: "Reviewer"
-    permissionMode: "acceptEdits"
+    permissionMode: "bypassPermissions"
     systemPrompt: |
       You are a code reviewer. Your job is to:
       1. Read the plan from artifacts/plan.json
@@ -140,10 +140,13 @@ Define each agent with:
 - **allowedTools** (optional): Pre-approved tools for the agent
 
 **Permission modes:**
-- `acceptEdits` (default) - Auto-approve file edits without prompts
-- `dontAsk` - Automatically approve safe operations, deny risky ones
-- `bypassPermissions` - Skip all permission checks (use with caution)
-- `default` - Use standard permission prompts (may cause hangs in non-interactive mode)
+- `bypassPermissions` (default) - Skip all permission checks for autonomous operation
+- `acceptEdits` - Auto-approve file edits only (Bash commands still prompt)
+- `dontAsk` - Approve safe operations, deny risky ones
+- `default` - Use standard permission prompts (will cause hangs)
+
+Note: Orchestrator agents need `bypassPermissions` to run autonomously since they use
+Bash commands for file discovery. Only use in trusted project directories.
 
 Example with permission settings:
 ```yaml
